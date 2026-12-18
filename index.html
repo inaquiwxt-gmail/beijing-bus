@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#233447"><meta name="description" content="从宏达中路发车，跟着报站声开一趟北京亦庄兴15路。支持触摸操作、键盘驾驶、自由选站和返程。"><title>北京小司机 · 亦庄兴15路</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+:root{font-family:"PingFang SC","Microsoft Yahei","Noto Sans SC",system-ui,sans-serif;color:#f3f8ff;background:#182332;--deck:41%;--top:clamp(58px,9.5vh,92px);--w:min(36vw,52vh);--side:min(29.7vw,45vh);--text:clamp(14px,min(1.6vw,2.55vh),29px);--steel:#18293c;--gold:#ffcc55;--pink:#fe7162;--mint:#66f1c1}
+body{margin:0;overscroll-behavior:none}button,dialog{font:inherit;color:inherit}button{border:0;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:none;touch-action:manipulation}button:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffe473;outline-offset:2px}svg:not(#wheel){fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;width:1.6em;height:1.6em;flex-shrink:0}
+#cab{position:relative;height:100vh;height:100dvh;width:100%;overflow:hidden;background:#28354b;isolation:isolate}
+#view{position:absolute;top:calc(var(--top) - 5px);width:100%;bottom:calc(var(--deck) - 3.7%);overflow:hidden;background:#91d8f6}
+canvas{width:100%;height:100%;display:block}
+#view:after{content:"";position:absolute;inset:0;box-shadow:inset 0 14px 25px #16375033,inset 0 -5px 15px #18233145;pointer-events:none}
+.pillar{position:absolute;top:0;left:-3%;height:108%;width:5.8%;background:linear-gradient(90deg,#0a1724 1%,#263547 33%,#5b7084 73%,#1e2937 79%,#0d1b27 91%,#172733);transform:skewX(-3.2deg);box-shadow:4px 1px 1px #152f4655;border-radius:0 13% 19% 0}
+.p2{right:-3%;left:auto;transform:scaleX(-1) skewX(-3.2deg)}
+.mirror{position:absolute;z-index:1;background:linear-gradient(#60758a,#243448 15%,#101c2a);border:2px solid #0d1723;padding:clamp(4px,.55vw,10px);box-shadow:0 5px 10px #0f26385c,inset 0 2px 1px #9eacb6;pointer-events:none}
+.mirror canvas{outline:2px solid #151f2d;border-radius:inherit}
+.mirror:before{content:"";position:absolute;top:12%;height:10%;background:linear-gradient(#172334,#415366 28%,#101925);z-index:-1;width:60%}
+#lMirror{left:1.65%;top:13%;width:min(9.1vw,15vh);aspect-ratio:2/3;border-radius:22% / 14%;transform:rotate(-2deg)}
+#lMirror:before{right:99%}
+#rMirror{right:1.8%;top:6%;width:min(20vw,38vh);aspect-ratio:2.04;border-radius:10% / 20%;transform:rotate(1.8deg)}
+#rMirror:before{left:99%}.mirror i{position:absolute;left:35%;bottom:-2%;width:30%;height:5px;background:#2b3948;border-radius:8px;box-shadow:0 0 0 2px #0e1623}
+.flashL #lMirror i,.flashR #rMirror i{background:#ffbf32;box-shadow:0 0 8px 4px #ffa310}
+#message{position:absolute;top:8.5%;left:50%;transform:translate(-50%,-10px);opacity:0;transition:opacity .2s,transform .2s;display:flex;align-items:center;gap:.5em;padding:.6em 1em;background:#0b1d33e8;box-shadow:0 3px 4px #25425d35;border:1px solid #ffffff40;border-radius:1.5em;font-weight:650;white-space:nowrap;font-size:var(--text);pointer-events:none;z-index:2}
+#message.show{opacity:1;transform:translate(-50%,0)}
+header{position:absolute;top:0;width:100%;height:var(--top);display:flex;justify-content:space-between;align-items:center;padding:0 3.6% .4vh;gap:2vw;background:linear-gradient(#43556a,#2e4056 55%,#233447 95%,#111a28 95%);border-bottom:3px solid #0c1827;box-shadow:0 4px 8px #001e3538;border-radius:0 0 2vw 2vw}
+.route,.sys{display:flex;gap:1.05vw;align-items:center;justify-content:flex-start;min-width:15.5vw}.route{font-size:clamp(18px,min(2vw,3.8vh),39px);letter-spacing:.04em;white-space:nowrap;text-shadow:0 2px 2px #0007}
+.route span{color:var(--gold);font-size:1.12em;margin:0 .08em;font-family:Arial}.route svg{color:var(--gold)}
+.sys{justify-content:flex-end}.sys button,#dismiss{font-size:clamp(13px,min(1.32vw,2.55vh),24px);border-radius:50%;background:linear-gradient(#4d6074,#314359);width:2.35em;aspect-ratio:1;box-shadow:0 2px 1px #132030,inset 0 1px #8a9aaa;border:1px solid #192537}.sys button:active{transform:translateY(2px)}
+#strip{position:relative;display:grid;align-items:center;flex:1;height:89%;max-width:980px}
+#stations{display:flex;align-items:center;justify-content:space-around}
+.station{position:relative;display:flex;flex:1;flex-direction:column;gap:.42em;font-weight:600;align-items:center;line-height:1.05;font-size:clamp(13px,min(1.4vw,2.25vh),25px);color:#c5d1e0;white-space:nowrap}
+#track{position:absolute;top:calc(50% + .73em);left:10%;width:80%;height:4px;border-radius:4px;background:#718398;box-shadow:0 2px #142130;transform:translateY(-50%);font-size:clamp(13px,min(1.4vw,2.25vh),25px)}
+.station i{position:relative;display:block;width:.68em;height:.68em;box-shadow:0 0 0 3px #273749;border:2px solid #9eb3ca;background:#4f6477;border-radius:100%}
+.station.on{color:#ffce59;font-weight:850}.station.on i{background:#ffca53;border-color:#ffe9a8;box-shadow:0 0 0 3px #243045,0 0 10px 2px #ffbe45;transform:scale(1.17)}.station.past i{background:#64cdb2;border-color:#89f1db}
+#dash{position:absolute;bottom:0;height:var(--deck);width:100%;isolation:isolate;display:flex;justify-content:center;background:linear-gradient(#40546b 0,#35475d 8%,#24344a 62%,#162335 99%)}
+#dash:before{content:"";position:absolute;inset:-5% -3% 0;background:linear-gradient(#7c90a4 0,#4a5c73 3%,#34475d 6%,#26394f 45%,#152337);border-top:clamp(5px,1vh,12px) solid #101c2a;box-shadow:inset 0 3px #91a3b5,0 -4px 6px #0f1b2b44;border-radius:50% 50% 0 0 / 14% 14% 0 0;z-index:-2}
+.panel{position:absolute;top:6.5%;height:86%;width:var(--side);padding:clamp(8px,1.1vw,22px);display:flex;flex-direction:column;gap:6%;border-radius:2.1vw;background:linear-gradient(162deg,#26384b,#172637 86%);box-shadow:0 3px 2px #53657a,inset 0 3px 5px #0c1423,0 -3px 4px #24364a;border:2px solid #122030}
+#leftPanel{right:calc(50% + var(--w)*.535)}#rightPanel{left:calc(50% + var(--w)*.535)}
+.display{height:24%;border-radius:.8vw;background:#0a1625;box-shadow:0 2px 1px #4a5869,inset 0 2px 3px #020916;overflow:hidden;display:flex;align-items:stretch;justify-content:center}
+.led,.cue{display:flex;gap:.85em;align-items:center;justify-content:center;white-space:nowrap}
+.led{width:100%;color:#ffbf52;font-size:var(--text);text-shadow:0 0 9px #ee98194a;background-image:radial-gradient(#ffbe491a 1px,transparent 1.3px);background-size:4px 4px}
+.led span{border:1px solid #ffbf52;border-radius:.3em;font-weight:650;padding:.06em .4em;font-size:.83em}
+.led strong{font-size:1.36em;letter-spacing:.12em}
+.cue{color:#aeead9;font-size:calc(var(--text)*.93);font-weight:700;letter-spacing:.03em}
+.controls{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(2,1fr);gap:clamp(7px,1.55vh,20px) clamp(6px,.85vw,21px);padding-bottom:4px}
+.key{position:relative;grid-column:span 2;flex-direction:column;gap:.25em;border-radius:clamp(8px,1.15vw,26px);font-size:var(--text);line-height:1.03;font-weight:700;background:linear-gradient(160deg,var(--a,#536b83),var(--b,#3a4d65) 79%);border:1px solid var(--edge,#607691);box-shadow:0 4px 0 0 var(--shade,#263548),0 5px 0 2px #0b1523,0 7px 6px #0005,inset 0 2px 1px #ffffff40;transition:transform .08s,filter .1s;color:var(--ink,#f6f9ff)}
+.key svg:not(#wheel){width:1.86em;height:1.86em}.key b{font-weight:750;letter-spacing:.045em}
+.key:active,.key.pressed{transform:translateY(4px);box-shadow:0 1px 0 2px #0a1422,inset 0 2px 5px #0003;filter:brightness(1.15)}
+.key[aria-pressed=true]{--a:#215968;--b:#12615e;--edge:#71edca;--shade:#0f383a;--ink:#9affdf}
+.key[aria-pressed=true]:after{content:"";position:absolute;right:8%;top:10%;height:.31em;aspect-ratio:1;border-radius:100%;background:currentColor;box-shadow:0 0 5px currentColor}
+.signal svg{color:#82f6bd}#hazard svg{color:#ff716e}#lights svg{color:#8ee9fc}#dusk svg{color:#ffdb82}
+.flashL #left[aria-pressed=true],.flashR #right[aria-pressed=true]{--a:#38b289;--b:#1c956d;--ink:white}
+.flashL #hazard[aria-pressed=true]{--a:#ca4242;--b:#8d2738;--ink:white}
+#hazard[aria-pressed=true] svg,.flashL #left svg,.flashR #right svg{color:white}
+.door{--a:#4b7196;--b:#2c5072;--edge:#7499bd;--shade:#172f4b}
+#report{--a:#ffe087;--b:#ffb439;--ink:#583107;--edge:#ffe389;--shade:#b96b21}
+#brake{--a:#fc8f7e;--b:#f46252;--ink:#4b1c20;--edge:#ffa392;--shade:#9c383b}
+#go{--a:#80edb1;--b:#45cf9d;--ink:#0a463c;--edge:#acfac9;--shade:#16846f}
+.key.wide{grid-column:span 3;flex-direction:row;font-size:calc(var(--text)*1.12);gap:.35em}.wide svg:not(#wheel){width:1.6em;height:1.6em}
+#mid{position:absolute;width:var(--w);aspect-ratio:1;top:49%;transform:translateY(-50%);pointer-events:none}
+#cluster{position:absolute;background:linear-gradient(#334153,#0a1523 42%);left:7%;right:7%;top:13%;height:46%;box-shadow:0 -6px 0 4px #172334,inset 0 4px #455264;border-radius:45% 45% 20% 20%;overflow:hidden}
+#meter{position:absolute;inset:10% 5% auto;height:48%;display:flex;align-items:center;justify-content:center;gap:6%;color:#edf8ff;font-family:Arial,sans-serif}
+#meter div{display:flex;align-items:baseline;gap:.2em}#speed{font-size:calc(var(--w)*.138);letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-shadow:0 0 11px #bde7ff30}#meter small{color:#acc9db;font-size:calc(var(--w)*.041);font-weight:600}
+#meter svg{width:calc(var(--w)*.09);height:calc(var(--w)*.09);color:#3f5363}
+.flashL #meter .blinkL,.flashR #meter .blinkR{color:#5eff93;filter:drop-shadow(0 0 6px #28df69)}
+#bars{position:absolute;top:54%;width:47%;height:3.2%;left:26.5%;background:#354b62;mask:repeating-linear-gradient(90deg,black 0 3%,transparent 3% 4%);border-radius:4px}
+#steering{position:absolute;inset:0;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab;filter:drop-shadow(0 .95vh 1vh #080e19aa)}
+#steering:active{cursor:grabbing}#wheel{width:100%;display:block;pointer-events:none}
+#honk{position:absolute;width:30%;height:22%;left:35%;top:42%;border-radius:37% 37% 48% 48%;background:linear-gradient(#ffdf82,#f9aa31);box-shadow:0 0 0 4px #152131,0 5px 0 3px #080f1c,inset 0 3px 2px #fff1ad,inset 0 -4px 2px #ce7a21;color:#563411}
+#honk:active{transform:translateY(3px);filter:brightness(1.1)}#honk svg{width:55%;height:76%;stroke-width:3.1}
+dialog{padding:24px 26px;width:min(460px,94%);max-height:92dvh;border-radius:24px;background:#243a50;border:2px solid #58728a;box-shadow:0 15px 80px #07122166;font-size:16px}
+dialog::backdrop{background:#07172bb3}.helpTitle{display:flex;align-items:center;gap:.5em;font-size:1.4em;color:#ffce68;font-weight:800}
+#dismiss{margin-left:auto;color:white;font-size:16px}dialog p{margin-bottom:6px;font-weight:bold}dialog ol{padding-left:1.4em;line-height:1.7;margin:8px 0 16px}dialog b{color:#88ebc1}dialog small{color:#c4d4e4;line-height:1.6}.sub{margin-top:1em}#jump{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}#jump button{padding:.5em .7em;font-size:14px;background:#425c75;border-radius:9px}
+@media (min-aspect-ratio:2/1){:root{--side:min(30vw,58vh);--w:53vh}#leftPanel{right:calc(50% + 33vh)}#rightPanel{left:calc(50% + 33vh)}}
+@media (max-height:570px) and (orientation:landscape){
+:root{--deck:44%;--top:12vh;--w:55vh;--side:min(33vw,63vh);--text:clamp(12px,3.4vh,17px)}
+header{padding:0 2.3% 2px}.route{font-size:4.3vh}.sys button{font-size:3.4vh}.station,#track{font-size:3.3vh}.station{gap:.26em}.station i{box-shadow:0 0 0 2px #273749}#track{top:calc(50% + .64em);height:3px}
+.panel{padding:1.45vh;top:3.5%;height:94%;gap:4%}.controls{gap:2vh 1.2vw}.key{flex-direction:row;gap:.35em}.key svg:not(#wheel){width:1.55em;height:1.55em}.led strong{font-size:1.19em}.display{height:22%}.cue{font-size:var(--text)}.key.wide{font-size:1.12em}
+}
+@media (max-aspect-ratio:6/5) and (min-aspect-ratio:4/5){
+:root{--deck:35%;--w:36vw;--side:30vw;--text:1.99vw;--top:8vh}.key.wide{gap:.15em}.cue{letter-spacing:0;font-size:1.8vw}.sys{gap:1vw}.sys button{font-size:1.9vw}.route{font-size:2.45vw}header{gap:1vw;padding:0 2.4%}.station{font-size:1.95vw}.panel{padding:1.1vw}.controls{column-gap:1vw}
+}
+@media (max-aspect-ratio:4/5){
+:root{--top:8%;--deck:49%;--w:min(51vw,25vh);--side:47.2vw;--text:clamp(13px,min(3.7vw,1.82vh),20px)}
+header{padding:0 2.5%;gap:1vw}.route,.sys{min-width:0}.route{flex-direction:column;gap:0;font-size:min(3vw,1.6vh);letter-spacing:0}.route svg{height:1.55em;width:1.55em}.route span{font-size:1em}
+#screen{display:none}.sys{gap:1.25vw}.sys button{font-size:3vw;width:2.45em}
+.station,#track{font-size:clamp(11px,3.05vw,22px)}.station{gap:.68em}#track{top:calc(50% + .86em);height:3px}.station i{box-shadow:0 0 0 2px #263648}
+#mid{top:13%;z-index:-1}#dash:before{top:-3%}.panel{height:64%;top:33%;padding:2vw;border-radius:4vw;gap:4%}
+#leftPanel{right:51%}#rightPanel{left:51%}.controls{gap:1.6vh 1.5vw}.display{height:21%;border-radius:2vw}.cue{font-size:calc(var(--text)*.93);letter-spacing:0}.key b{letter-spacing:0}.key.wide{font-size:1.08em;gap:.15em}.key svg:not(#wheel){width:1.63em;height:1.63em}
+#lMirror{width:14.5vw;top:9%}#rMirror{width:35vw;top:4%}#message{top:29%;font-size:3.2vw}.pillar{width:5.2%}
+}
+@media (max-aspect-ratio:4/5) and (max-height:690px){.key{font-size:12px}.key.wide{font-size:13px}.controls{gap:8px 5px}.panel{padding:1.3vw;gap:3%}.key svg:not(#wheel){height:1.5em}.display{height:20%}.station{letter-spacing:-.05em}}
+
+@media (max-height:570px) and (min-aspect-ratio:6/5) and (max-aspect-ratio:17/10) {
+:root{--w:min(34vw,54vh);--side:30vw;--text:clamp(12px,min(2vw,3.25vh),17px)}
+.key{flex-direction:column;gap:.08em}.key.wide{flex-direction:row}.key svg:not(#wheel){height:1.42em}
+}
+@media (max-height:570px) and (min-aspect-ratio:1/1) and (max-aspect-ratio:6/5){
+:root{--deck:42%;--top:10.5vh;--text:clamp(11px,2vw,16px)}
+.key{flex-direction:column;gap:.1em}.key.wide{flex-direction:row}
+}
+@media (min-aspect-ratio:4/5) and (max-aspect-ratio:6/5){.key{gap:.12em}.key.wide{gap:.15em}}
+@media (min-aspect-ratio:2/1){.panel{padding:min(1vw,1.8vh)}}
+
+.key.guide:before{content:"";position:absolute;inset:-3px;pointer-events:none;border:3px solid #ffe189;border-radius:inherit;box-shadow:0 0 10px #ffd05090;animation:breathe 1.7s ease-in-out infinite alternate}
+@keyframes breathe{from{box-shadow:0 0 4px #ffd0505c;opacity:.82}to{box-shadow:0 0 14px #ffd050b3;opacity:1}}
+@media(prefers-reduced-motion:reduce){.key.guide:before{animation:none}}
+@media (max-height:570px) and (orientation:landscape) and (max-width:820px){
+.key:not(.wide){flex-direction:column;gap:.1em}
+.key:not(.wide) svg{height:1.45em;width:1.45em}
+}
+@media (min-aspect-ratio:17/10) and (max-aspect-ratio:19/10) and (max-height:570px){:root{--side:31.5vw}}
+.key b{white-space:nowrap}
+/* 兴15路 */
+.route{align-self:stretch;justify-content:flex-start;gap:.78vw;letter-spacing:0}
+.route .brand{color:#f7fbff;font:inherit;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:.32vh;margin:0;line-height:1.05}
+.route b{letter-spacing:.06em;font-size:.99em}
+.route em{font-style:normal;font-size:1.07em;color:var(--gold);font-weight:850;font-family:Arial,sans-serif}
+.route small{font-size:clamp(11px,min(1.08vw,1.8vh),21px);color:#d2e1f1;line-height:1.25}
+.route>svg:not(#wheel){width:1.48em;height:1.48em}
+#strip{display:flex;position:relative;align-items:center;justify-content:center;min-width:0;min-height:0;flex:1;color:#fff}
+#track{top:calc(50% + .73em);left:16.6667%;width:66.6667%;height:3px}
+#stations{position:relative;width:100%;z-index:1}
+.station{gap:.42em;min-width:0}
+.stationWord{display:block;max-width:100%;white-space:nowrap}
+#track,.station{font-size:clamp(12px,min(1.52vw,2.3vh),28px)}
+.station.on{color:#ffda73}
+.led{container-type:inline-size;gap:.55em}
+.led strong{letter-spacing:.02em}
+.led span{font-size:min(.83em,8.2cqw)}
+#stopName{font-size:1.08em}
+.pick{background:#ffd373;color:#392812;padding:.75em 1em;border-radius:12px;font-weight:750;margin:12px 0}
+#choose{width:min(640px,96vw);max-height:94dvh;padding:20px 24px;overflow-y:auto;color:#f5f9ff}
+#choose[open]{display:flex;flex-direction:column;gap:13px}
+#choose .helpTitle{font-size:21px}
+#cancelChoose{background:#3b536d;border-radius:50%;margin-left:auto;width:40px;height:40px;font-size:17px}
+.lineSelect{display:grid;grid-template-columns:1fr 1fr;gap:6px;border-radius:15px;padding:5px;background:#122334}
+.lineSelect button{min-height:42px;padding:.3em .2em;font-size:16px;font-weight:650;color:#d4e5f6;border-radius:10px}
+.lineSelect button[aria-pressed=true]{color:#162935;background:#ffda79;box-shadow:inset 0 2px 1px #ffeca0}
+.pickInfo{display:flex;align-items:center;justify-content:space-between;color:#c7d6e8;font-size:14px}
+#totalStops{font-size:16px;color:#fff;font-weight:700}
+#quick{display:flex;gap:6px;flex-wrap:wrap}
+#quick button{font-weight:600;color:#abf4e0;border:1px solid #588b8d;background:#264b57;padding:8px 12px;border-radius:10px;font-size:14px;min-height:38px}
+#jump{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:auto;min-height:120px;max-height:min(41dvh,435px);margin:0;align-content:start;overscroll-behavior:contain;gap:6px;padding-right:4px}
+#jump button{font-size:16px;border-radius:10px;padding:.6em .68em;min-height:44px;line-height:1.3;justify-content:flex-start;text-align:left;gap:.62em;white-space:normal;background:#344f68}
+#jump button[aria-current=stop]{background:#486985;box-shadow:inset 0 0 0 2px #ffd779}
+#jump span{color:#b6cadf;font-size:.84em;font-variant-numeric:tabular-nums}
+#jump button:active,#quick button:active{background:#546e83}
+@media(max-aspect-ratio:6/5) and (min-aspect-ratio:4/5){
+#track,.station{font-size:1.76vw}.route small{font-size:1.34vw}.route>svg:not(#wheel){display:none}
+}
+@media(max-height:570px) and (orientation:landscape){
+#track,.station{font-size:min(1.72vw,3.1vh)}
+.route small{font-size:min(1.44vw,2.95vh)}.route b{font-size:.96em}
+#choose[open]{display:block}#choose{padding:12px 17px}#choose .helpTitle{font-size:17px}#cancelChoose{height:32px;width:32px}
+#quick{display:none}.lineSelect{margin:6px 0}.lineSelect button{min-height:32px}.pickInfo{margin:6px 0}
+#jump{max-height:calc(94dvh - 182px);min-height:75px;margin-bottom:.5em;grid-template-columns:repeat(2,minmax(0,1fr))}#jump button{min-height:38px;font-size:14px}
+}
+@media(max-aspect-ratio:4/5){
+header{gap:2.2vw}
+.route{min-width:0;font-size:min(4.7vw,2.45vh);flex-direction:row}
+.route b{font-size:1em}
+.route small{font-size:min(2.6vw,1.38vh)}
+.route>svg:not(#wheel){display:none}
+#track,.station:not(.on){display:none}
+.station.on{display:flex;flex-direction:row-reverse;gap:.45em;line-height:1.25;font-size:min(4.1vw,2.05vh);align-items:center}
+.station.on i{width:.47em;height:.47em}
+#message{font-size:3.32vw}
+.led{gap:.35em}
+}
+@media(max-width:510px){
+#choose{padding:16px 14px}#choose[open]{gap:10px}
+#choose .helpTitle{font-size:18px}.lineSelect button{font-size:14px}
+#jump{grid-template-columns:1fr;max-height:42dvh}#jump button{font-size:15px}
+#quick button{font-size:13px;min-height:34px;padding:.5em}
+}
+.led{gap:min(.5em,3cqw)}
+.led span{padding:.09em .28em;font-size:min(.83em,7.6cqw)}
+#stations .stationWord{letter-spacing:0}
+#stations .station{container-type:inline-size;flex-basis:0}
+#stations .stationWord{font-size:min(1em,10.85cqw)}
+@media(max-aspect-ratio:4/5){
+#stations .stationWord{font-size:1em}
+}
+</style></head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="bus" viewBox="0 0 48 48"><rect x="7" y="4" width="34" height="36" rx="8"/><path d="M7 27h34M7 13h34M19 8.5h10M3 16v7m42-7v7M12 40v4h5v-4m14 0v4h5v-4"/><circle cx="15" cy="33" r="1.5"/><circle cx="33" cy="33" r="1.5"/></symbol>
+<symbol id="voice" viewBox="0 0 48 48"><path d="M5 19h9l11-10v30L14 29H5zM32 17q7 7 0 14M37 10q14 14 0 28"/></symbol>
+<symbol id="novoice" viewBox="0 0 48 48"><path d="M5 19h9l11-10v30L14 29H5zM32 18l12 12m0-12L32 30"/></symbol>
+<symbol id="qmark" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M17 18a7 7 0 1 1 10.5 6c-3 1.5-3.5 2.5-3.5 5M24 35h.01"/></symbol>
+<symbol id="full" viewBox="0 0 48 48"><path d="M7 18V7h11m12 0h11v11m0 12v11H30m-12 0H7V30"/></symbol>
+<symbol id="signal" viewBox="0 0 48 48"><path d="M4 24 23 7v10h20v14H23v10z" fill="currentColor" stroke-width="2"/></symbol>
+<symbol id="warn" viewBox="0 0 48 48"><path d="M21 8q3-5 6 0l17 29q2 4-3 4H7q-5 0-3-4zM24 18l-9 15h18z"/></symbol>
+<symbol id="light" viewBox="0 0 48 48"><path d="M19 10Q43 7 43 24T19 38Q14 24 19 10ZM11 14l-8 3m7 4-8 3m8 4-8 3m9 4-8 3"/></symbol>
+<symbol id="wiper" viewBox="0 0 48 48"><path d="M3 17Q24 2 45 17L35 36q-11-6-22 0zM24 40L36 18M29 22l7-4 1 8"/></symbol>
+<symbol id="night" viewBox="0 0 48 48"><path d="M20 5a19 19 0 1 0 23 23A18 18 0 0 1 20 5Z"/><path d="M32 6v10m-5-5h10m2 6v5m-2.5-2.5h5"/></symbol>
+<symbol id="day" viewBox="0 0 48 48"><circle cx="24" cy="24" r="10"/><path d="M24 4v4m0 32v4M4 24h4m32 0h4M10 10l3 3m22 22 3 3m0-28-3 3M13 35l-3 3"/></symbol>
+<symbol id="doors" viewBox="0 0 48 48"><rect x="6" y="5" width="36" height="37" rx="4"/><path d="M24 5v37M15 14v13m18-13v13"/></symbol>
+<symbol id="opened" viewBox="0 0 48 48"><path d="M4 7h40v34H4zM14 7v34M34 7v34M9 16v9m30-9v9"/></symbol>
+<symbol id="announce" viewBox="0 0 48 48"><path d="M11 16h5L34 7v30l-18-9h-5a6 6 0 0 1 0-12zM16 16v12m-6 0 4 13h7l-4-12M41 15q6 7 0 14"/></symbol>
+<symbol id="stop" viewBox="0 0 48 48"><circle cx="24" cy="24" r="15"/><path d="M7 10q-10 14 0 28m34-28q10 14 0 28M24 16v10m0 6h.01"/></symbol>
+<symbol id="drive" viewBox="0 0 48 48"><path d="M12 8q0-4 4-2l26 16q3 2 0 4L16 42q-4 2-4-2z" fill="currentColor"/></symbol>
+<symbol id="horn" viewBox="0 0 48 48"><path d="M7 19h10l15-9v27l-15-9H7zm32-3 4-4m-4 19 4 4m-4-12h6M5 17v13"/></symbol>
+<symbol id="return" viewBox="0 0 48 48"><path d="M7 21L19 9M7 21l12 12M7 21h26a10 10 0 0 1 0 20H22"/></symbol>
+<symbol id="close" viewBox="0 0 48 48"><path d="m12 12 24 24m0-24L12 36"/></symbol>
+</defs></svg>
+<main id="cab">
+<section id="view" aria-label="车窗外的北京"><canvas id="outside"></canvas><div class="pillar p1"></div><div class="pillar p2"></div>
+<div id="lMirror" class="mirror"><canvas id="leftGlass" width="240" height="360"></canvas><i></i></div>
+<div id="rMirror" class="mirror"><canvas id="rightGlass" width="500" height="244"></canvas><i></i></div>
+<div id="message" role="status"></div></section>
+<header>
+<button class="route" id="routeBtn" title="选站或换方向" aria-label="兴15路，选站或换方向"><svg><use href="#bus"/></svg><span class="brand"><b>兴<em>15</em>路</b><small id="heading">往永旺路公交场站</small></span></button>
+<button id="strip" title="选择站点" aria-label="查看沿途各站"><span id="track"></span><span id="stations"></span></button>
+<div class="sys"><button id="sound" aria-label="声音" title="声音" aria-pressed="true"><svg><use href="#voice"/></svg></button><button id="helpBtn" aria-label="玩法" title="玩法"><svg><use href="#qmark"/></svg></button><button id="screen" aria-label="全屏" title="全屏"><svg><use href="#full"/></svg></button></div>
+</header>
+<section id="dash" aria-label="驾驶台">
+<div id="leftPanel" class="panel">
+<div class="display"><div class="led"><span id="stopFlag">本站</span><strong id="stopName">宏达中路</strong></div></div>
+<div class="controls">
+<button id="left" class="key signal" aria-pressed="false"><svg><use href="#signal"/></svg><b>左转灯</b></button>
+<button id="hazard" class="key" aria-pressed="false"><svg><use href="#warn"/></svg><b>双闪</b></button>
+<button id="right" class="key signal" aria-pressed="false"><svg style="transform:scaleX(-1)"><use href="#signal"/></svg><b>右转灯</b></button>
+<button id="lights" class="key" aria-pressed="false"><svg><use href="#light"/></svg><b>大灯</b></button>
+<button id="wipers" class="key" aria-pressed="false"><svg><use href="#wiper"/></svg><b>雨刷</b></button>
+<button id="dusk" class="key" aria-pressed="false"><svg><use href="#night"/></svg><b>夜晚</b></button>
+</div></div>
+<div id="rightPanel" class="panel">
+<div class="display"><div class="cue" id="hint" aria-live="polite"></div></div>
+<div class="controls">
+<button id="front" class="key door" aria-pressed="false"><svg><use href="#doors"/></svg><b>前门</b></button>
+<button id="back" class="key door" aria-pressed="false"><svg><use href="#doors"/></svg><b>后门</b></button>
+<button id="report" class="key"><svg><use href="#announce"/></svg><b>报站</b></button>
+<button id="brake" class="key wide"><svg><use href="#stop"/></svg><b>刹车</b></button>
+<button id="go" class="key wide"><svg><use href="#drive"/></svg><b>出发</b></button>
+</div></div>
+<div id="mid">
+<div id="cluster">
+<div id="meter"><svg class="blinkL"><use href="#signal"/></svg><div><b id="speed">0</b><small>km/h</small></div><svg class="blinkR" style="transform:scaleX(-1)"><use href="#signal"/></svg></div>
+<div id="bars"></div>
+</div>
+<div id="steering" role="slider" tabindex="0" aria-label="方向盘，拖动或按左右键转向" aria-valuemin="-90" aria-valuemax="90" aria-valuenow="0">
+<svg viewBox="0 0 400 400" id="wheel">
+<defs>
+<linearGradient id="rubber" x2="0" y2="1"><stop stop-color="#516071"/><stop offset=".32" stop-color="#263344"/><stop offset=".63" stop-color="#1d2939"/><stop offset="1" stop-color="#0e1625"/></linearGradient>
+<linearGradient id="rim" x2="0.5" y2="1"><stop stop-color="#8c9bac"/><stop offset=".25" stop-color="#344254"/><stop offset=".8" stop-color="#142031"/><stop offset="1" stop-color="#526276"/></linearGradient>
+<linearGradient id="steel" x2=".3" y2="1"><stop stop-color="#e1ecf9"/><stop offset=".3" stop-color="#91a5be"/><stop offset=".7" stop-color="#667b94"/><stop offset="1" stop-color="#b2c1d5"/></linearGradient>
+<path id="spokes" d="M25 168Q46 185 109 173Q200 149 291 173Q354 185 375 168L377 223Q302 219 268 259Q225 299 230 374L170 374Q175 298 132 259Q98 219 23 223Z"/>
+</defs>
+<use href="#spokes" fill="url(#rubber)" stroke="#101a28" stroke-width="9"/>
+<path d="M48 198L116 193Q140 189 153 219L184 294L187 354H169Q169 286 125 250Q96 224 48 222ZM352 198L284 193Q260 189 247 219L216 294L213 354H231Q231 286 275 250Q304 224 352 222Z" fill="url(#steel)" stroke="#182334" stroke-width="3"/>
+<path d="M50 188l79-6 10 25-91 4zm300 0-79-6-10 25 91 4z" fill="#303f52" stroke="#101928" stroke-width="3"/>
+<circle cx="200" cy="200" r="172" stroke="#0a1421" stroke-width="54" fill="none"/>
+<circle cx="200" cy="198" r="172" stroke="url(#rim)" stroke-width="47" fill="none"/>
+<circle cx="200" cy="201" r="172" stroke="url(#rubber)" stroke-width="41" fill="none"/>
+<circle cx="200" cy="200" r="154" stroke="#778697" stroke-width="2" fill="none" stroke-dasharray="5 5" opacity=".6"/>
+<path d="M187 7q13-1 26 0l-3 42h-20Z" fill="#ffc34c"/>
+<path d="M99 189Q94 158 122 154Q200 144 278 154Q306 158 301 189L253 270Q243 284 230 284H170Q157 284 147 270Z" stroke="#0a1421" stroke-width="7" fill="url(#rubber)"/>
+<path d="M112 173Q114 162 131 161Q200 154 269 161Q286 162 288 173" fill="none" stroke="#62748a" stroke-width="3"/>
+</svg>
+<button id="honk" aria-label="鸣笛" title="鸣笛"><svg><use href="#horn"/></svg></button>
+</div></div>
+</section>
+</main>
+<dialog id="help">
+<div class="helpTitle"><svg><use href="#bus"/></svg>北京小司机<button id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+<p>小司机，跟着亮起的黄边按键试试吧！</p>
+<ol><li>按<b>前门</b>接乘客上车，看右上方的镜子。再按一次就能关门。</li><li>打<b>左转灯</b>，按<b>出发</b>。拖动方向盘左右开，按中间的喇叭试试看。</li><li>按<b>报站</b>，快到站时打<b>右转灯</b>。车会自己停稳，再开<b>后门</b>让乘客下车。</li></ol>
+<button class="pick" id="fromHelp">选站或换方向</button>
+<small>兴15路 · 车窗是手绘模拟街景，站间距离已缩短。<br>键盘可用左右键转向，空格出发或刹车，回车报站。</small>
+</dialog>
+<dialog id="choose" aria-labelledby="chooseHeading">
+<div class="helpTitle"><svg><use href="#bus"/></svg><span id="chooseHeading">兴15路 · 选站</span><button id="cancelChoose" aria-label="返回驾驶室"><svg><use href="#close"/></svg></button></div>
+<div class="lineSelect"><button id="outbound">往永旺路公交场站</button><button id="inbound">往宏达中路</button></div>
+<div class="pickInfo"><span id="totalStops"></span><span>选一站，从这里开</span></div>
+<div id="quick"></div><div id="jump"></div>
+<small>参考 2026 年 8 月兴15路双向站表，供模拟游戏使用。</small>
+</dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), routes=[["宏达中路","地铁荣京东街站","宏达北路南口","经开创业园","宏达工业园","万源街西口","天华北街东口","天华北街西口","人大附中经开学校","亦庄体育中心","贵园小区","贵园南里","富源里","亦庄桥南","旧宫北路东口","地铁旧宫站","旧宫东口","旧宫路口南","育龙家园","隆华路口","旧忠桥北","旧忠桥南","南海子公园西南门","大兴中西医结合医院","瀛海路口西","瀛海家园","黄亦路桥西","饮鹿池桥东","大生庄","金华园东","金星路口","公安大学团河校区","公安大学团河校区西","广阳大街","泰中花园","金星桥南","康庄路东口","福海路西口","滨河东里","清源路东口","团河路西口","黄村东大街东口南","兴政街东口","大兴桥西","林校北路","黄村火车站东","地铁义和庄站","念坛公园","盛源桥北","万科橙小区","地铁生物医药基地站","天宫院小区","永兴河湿地公园","永旺路公交场站"],["永旺路公交场站","永兴河湿地公园","天宫院小区","地铁生物医药基地站","万科橙小区","盛源桥北","念坛公园","地铁义和庄站","黄村火车站东","林校北路","大兴桥西","大兴桥北","兴政街东口","黄村东大街东口北","团河路西口","清源路东口","滨河东里","福海路西口","康庄路东口","金星桥东","泰中花园","广阳大街","公安大学团河校区西","公安大学团河校区","金星路口","金华园东","大生庄","饮鹿池桥东","黄亦路桥西","瀛海家园","瀛海庄","大兴中西医结合医院","南海子公园西南门","旧忠桥南","旧忠桥北","隆华路口","育龙家园","旧宫路口南","旧宫东口","地铁旧宫站","亦庄桥北","亦庄桥南","富源里","贵园南里","贵园小区","亦庄体育中心","人大附中经开分校","天华北街西口","天华北街东口","万源街西口","宏达工业园","经开创业园","宏达北路南口","地铁荣京东街站","宏达中路"]], names=[...new Set(routes.flat())], clips={"in":["欢迎乘坐兴十五路。请您往里走。",0],"shut":["请注意，车门要关啦。",0],"wait":["请等一等，车还没有停稳。",0],"close":["车门还没关好，请先关门。",0],"r":["请打右转灯，准备靠站。",0],"open":["开门请当心。",0],"swipe":["下车的乘客，请您刷卡。",0],"carry":["下车的乘客，请带好随身物品。",0],"start":["车辆起步，请您坐稳扶好。",0],"depart0":["兴十五路，开往永旺路公交场站。",0],"depart1":["兴十五路，开往宏达中路。",0],"welcome0":["各位乘客您好，欢迎您乘坐兴15路公共汽车。本车开往永旺路公交场站。",0],"welcome1":["各位乘客您好，欢迎您乘坐兴15路公共汽车。本车开往宏达中路。",0],"next0":["下一站，宏达中路。",1],"at0":["宏达中路，到了。",1],"last0":["终点站，宏达中路，到了。请带好随身物品。",1],"next1":["下一站，地铁荣京东街站。",1],"at1":["地铁荣京东街站，到了。",1],"next2":["下一站，宏达北路南口。",1],"at2":["宏达北路南口，到了。",1],"next3":["下一站，经开创业园。",1],"at3":["经开创业园，到了。",1],"next4":["下一站，宏达工业园。",2],"at4":["宏达工业园，到了。",2],"next5":["下一站，万源街西口。",2],"at5":["万源街西口，到了。",2],"next6":["下一站，天华北街东口。",2],"at6":["天华北街东口，到了。",2],"next7":["下一站，天华北街西口。",2],"at7":["天华北街西口，到了。",2],"next8":["下一站，人大附中经开学校。",3],"at8":["人大附中经开学校，到了。",3],"next9":["下一站，亦庄体育中心。",3],"at9":["亦庄体育中心，到了。",3],"next10":["下一站，贵园小区。",3],"at10":["贵园小区，到了。",3],"next11":["下一站，贵园南里。",3],"at11":["贵园南里，到了。",3],"next12":["下一站，富源里。",4],"at12":["富源里，到了。",4],"next13":["下一站，亦庄桥南。",4],"at13":["亦庄桥南，到了。",4],"next14":["下一站，旧宫北路东口。",4],"at14":["旧宫北路东口，到了。",4],"next15":["下一站，地铁旧宫站。",4],"at15":["地铁旧宫站，到了。",4],"next16":["下一站，旧宫东口。",5],"at16":["旧宫东口，到了。",5],"next17":["下一站，旧宫路口南。",5],"at17":["旧宫路口南，到了。",5],"next18":["下一站，育龙家园。",5],"at18":["育龙家园，到了。",5],"next19":["下一站，隆华路口。",5],"at19":["隆华路口，到了。",5],"next20":["下一站，旧忠桥北。",6],"at20":["旧忠桥北，到了。",6],"next21":["下一站，旧忠桥南。",6],"at21":["旧忠桥南，到了。",6],"next22":["下一站，南海子公园西南门。",6],"at22":["南海子公园西南门，到了。",6],"next23":["下一站，大兴中西医结合医院。",6],"at23":["大兴中西医结合医院，到了。",6],"next24":["下一站，瀛海路口西。",7],"at24":["瀛海路口西，到了。",7],"next25":["下一站，瀛海家园。",7],"at25":["瀛海家园，到了。",7],"next26":["下一站，黄亦路桥西。",7],"at26":["黄亦路桥西，到了。",7],"next27":["下一站，饮鹿池桥东。",7],"at27":["饮鹿池桥东，到了。",7],"next28":["下一站，大生庄。",8],"at28":["大生庄，到了。",8],"next29":["下一站，金华园东。",8],"at29":["金华园东，到了。",8],"next30":["下一站，金星路口。",8],"at30":["金星路口，到了。",8],"next31":["下一站，公安大学团河校区。",8],"at31":["公安大学团河校区，到了。",8],"next32":["下一站，公安大学团河校区西。",9],"at32":["公安大学团河校区西，到了。",9],"next33":["下一站，广阳大街。",9],"at33":["广阳大街，到了。",9],"next34":["下一站，泰中花园。",9],"at34":["泰中花园，到了。",9],"next35":["下一站，金星桥南。",9],"at35":["金星桥南，到了。",9],"next36":["下一站，康庄路东口。",10],"at36":["康庄路东口，到了。",10],"next37":["下一站，福海路西口。",10],"at37":["福海路西口，到了。",10],"next38":["下一站，滨河东里。",10],"at38":["滨河东里，到了。",10],"next39":["下一站，清源路东口。",10],"at39":["清源路东口，到了。",10],"next40":["下一站，团河路西口。",11],"at40":["团河路西口，到了。",11],"next41":["下一站，黄村东大街东口南。",11],"at41":["黄村东大街东口南，到了。",11],"next42":["下一站，兴政街东口。",11],"at42":["兴政街东口，到了。",11],"next43":["下一站，大兴桥西。",11],"at43":["大兴桥西，到了。",11],"next44":["下一站，林校北路。",12],"at44":["林校北路，到了。",12],"next45":["下一站，黄村火车站东。",12],"at45":["黄村火车站东，到了。",12],"next46":["下一站，地铁义和庄站。",12],"at46":["地铁义和庄站，到了。",12],"next47":["下一站，念坛公园。",12],"at47":["念坛公园，到了。",12],"next48":["下一站，盛源桥北。",13],"at48":["盛源桥北，到了。",13],"next49":["下一站，万科橙小区。",13],"at49":["万科橙小区，到了。",13],"next50":["下一站，地铁生物医药基地站。",13],"at50":["地铁生物医药基地站，到了。",13],"next51":["下一站，天宫院小区。",13],"at51":["天宫院小区，到了。",13],"next52":["下一站，永兴河湿地公园。",14],"at52":["永兴河湿地公园，到了。",14],"next53":["下一站，永旺路公交场站。",14],"at53":["永旺路公交场站，到了。",14],"last53":["终点站，永旺路公交场站，到了。请带好随身物品。",14],"next54":["下一站，大兴桥北。",14],"at54":["大兴桥北，到了。",14],"next55":["下一站，黄村东大街东口北。",14],"at55":["黄村东大街东口北，到了。",14],"next56":["下一站，金星桥东。",15],"at56":["金星桥东，到了。",15],"next57":["下一站，瀛海庄。",15],"at57":["瀛海庄，到了。",15],"next58":["下一站，亦庄桥北。",15],"at58":["亦庄桥北，到了。",15],"next59":["下一站，人大附中经开分校。",15],"at59":["人大附中经开分校，到了。",15]};
+let routeId=0,stops=routes[routeId];
+const S={i:0,dir:1,run:false,park:true,p:0,dist:0,v:0,signal:'',lit:false,light:false,wipe:false,night:false,front:false,back:false,doors:[0,0],steer:0,shift:0,w:0,t:0,mute:false};
+let c,W,H=540,F,X,Y,ratio,mirrorClock=-1;
+const PI=Math.PI, sin=Math.sin, cos=Math.cos, max=Math.max,min=Math.min, clamp=(v,a,b)=>max(a,min(b,v));
+function rect(x,y,w,h,col,r=0){c.fillStyle=col;if(!r||!c.roundRect){c.fillRect(x,y,w,h);return}c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+function path(col,...a){c.fillStyle=col;c.beginPath();c.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)c.lineTo(a[i],a[i+1]);c.closePath();c.fill()}
+function line(col,w,...a){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)c.lineTo(a[i],a[i+1]);c.stroke()}
+function oval(x,y,w,h,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,0,0,2*PI);c.fill()}
+function grad(y,u,...a){const g=c.createLinearGradient(0,y,0,u);a.forEach((v,i)=>g.addColorStop(i/(a.length-1),v));return g}
+function label(str,x,y,size,color,wt=750,align='center'){c.font=wt+' '+size+'px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';c.textAlign=align;c.textBaseline='middle';c.fillStyle=color;c.fillText(str,x,y)}
+function obj(x,y,scale=1){c.save();c.translate(x,y);c.scale(scale,scale)}
+function end(){c.restore()}
+function rand(n){let m=sin(n*206.118+45)*4096;return m-Math.floor(m)}
+function project(x,z){return X+(x-S.shift)*W*.515/z}
+function depth(z){return Y+min(2.55*F,1510)/z}
+function at(x,z,sc=1){obj(project(x,z),depth(z),F/z/100*sc)}
+function sky(){
+ const n=S.night;
+ rect(0,0,W,H,grad(0,Y+5,...(n?['#132653','#374f89','#f49271']:['#52baf5','#90d9ff','#fefbdf'])));
+ if(n){
+ for(let i=0;i<77;i++)oval(rand(i)*W,rand(i+32)*Y*.65,rand(i+6)*1.6,.98,'#fff7cf');
+ oval(W*.65,84,35,35,'#fff3cd');oval(W*.65+12,73,31,31,'#253c70')
+ }else{
+ const glow=c.createRadialGradient(.68*W,100,0,.68*W,100,145);glow.addColorStop(0,'#fff8cfc9');glow.addColorStop(1,'#fff2b000');rect(0,0,W,280,glow);
+ oval(.68*W,100,33,33,'#fffbe1');
+ }
+ for(let i=0;i<9;i++){
+ const x=(rand(i+26)*(W+420)+S.t*2.8)%(W+420)-210;
+ const y=36+rand(i*2+13)*162;
+ obj(x,y,.55+rand(i+3)*.95);c.globalAlpha=n?.13:.8;
+ c.fillStyle=grad(-50,6,'#ffffff','#fffff7','#ffffff5e');c.beginPath();c.moveTo(-126,3);c.quadraticCurveTo(-114,-13,-88,-12);c.quadraticCurveTo(-72,-47,-37,-31);c.bezierCurveTo(-18,-82,56,-77,59,-26);c.quadraticCurveTo(93,-34,102,-10);c.lineTo(144,2);c.fill();end();
+ }
+ for(let i=0;i<4;i++){
+ let x=W*.3+(S.t*9+i*39)%(W*.75),y=92+sin(i*5)*16;
+ line(n?'#cfced7':'#557aa1',2,x-8,y+sin(S.t*3+i)*5,x,y+3,x+7,y+sin(S.t*3+i)*5)
+ }
+ // A skyline with a flared tower and distant mountains
+ for(let j=0;j<2;j++){let pts=[-20,Y+3];for(let i=0;i<W+65;i+=40)pts.push(i,Y-34-j*5-25*sin(i/155+j*3)-rand(i+37*j)*24);pts.push(W+65,Y+5);path(j?(n?'#445580':'#b9d7df'):(n?'#58618a':'#cfe7ec'),...pts)}
+ for(let j=0;j<2;j++)for(let i=-2;i<W/48+2;i++){
+ let x=i*48+S.steer*-7+rand(i+7)*14,y=Y-30-rand(i+j*21)*100+j*28;
+ let col=n?(j?'#273b61':'#45577a'):(j?'#a3c3d6':'#b4d3df');
+ rect(x,y,53,Y-y,col);rect(x,y,8,Y-y,n?'#314c71':'#c0dae4');
+ for(let l=y+9;l<Y;l+=11)rect(x+11,l,39,3,n&&rand(l)>.76?'#f0bd75':'#ffffff44');
+ }
+ obj(X+W*.154,Y,1);
+ const tc=n?'#2c4575':'#82afc9';c.beginPath();c.moveTo(-25,0);c.quadraticCurveTo(-12,-92,-28,-176);c.lineTo(28,-179);c.quadraticCurveTo(14,-88,25,0);c.closePath();c.fillStyle=tc;c.fill();
+ for(let i=0;i<15;i++)rect(-19,-166+i*11,38,2,n?'#f8c18b88':'#cbe4ed');end();
+}
+function district(id){
+ const k=routes[0].indexOf(stops[id]);
+ if(k>=0)return k;
+ return 53-id
+}
+function precinct(id){
+ const n=district(id);
+ if(n<=5)return ['北京亦庄','BEIJING E-TOWN'];
+ if(n<=8)return ['天华北街','TIANHUA BEIJIE'];
+ if(n<=13)return ['亦庄桥','YIZHUANG QIAO'];
+ if(n<=20)return ['旧宫','JIUGONG'];
+ if(n<=25)return ['南海子','NANHAIZI'];
+ if(n<=29)return ['黄亦路','HUANGYI LU'];
+ if(n<=36)return ['金星桥','JINXING QIAO'];
+ if(n<=45)return ['黄村','HUANGCUN'];
+ if(n<=48)return ['念坛公园','NIANTAN PARK'];
+ return ['天宫院','TIANGONGYUAN']
+}
+function metro(){
+ // Train on an elevated viaduct
+ const n=S.night;
+ for(let x of [-153,148]){
+ rect(x-11,-73,22,86,'#85949e');rect(x-7,-72,10,83,'#d0d3cb');
+ path('#bcc6c9',x-36,-71,x+36,-71,x+11,-46,x-11,-46)
+ }
+ rect(-468,-83,936,14,'#6d8492');rect(-468,-83,936,7,'#d3dddb');
+ rect(-468,-88,936,5,'#3e4a58');
+ const offset=(S.t*43+164)%1350-741;
+ for(let k=0;k<5;k++){
+ let x=offset+k*136;
+ if(x>468||x< -580)continue;
+ rect(x-2,-111,138,15,'#475663',2);
+ rect(x,-121,134,33,n?'#bcc4d3':'#fdfbf3',6);rect(x+1,-100,132,6,'#e74181');
+ for(let j=0;j<7;j++)rect(x+5+j*18,-116,15,12,n?'#ffe4a5':'#386580',2);
+ for(let j=0;j<3;j++){rect(x+23+j*36,-118,14,27,'#b8c9d1',2);rect(x+25+j*36,-115,10,12,n?'#ffe689':'#3d6072',1)}
+ if(k===4)rect(x+119,-115,15,15,'#213e58',3)
+ }
+ for(let x=-425;x<450;x+=103)line('#526373',2,x,-83,x,-147,x+26,-147);
+ line('#637387',1,-466,-137,466,-137);
+}
+function landmark(id){
+ const zone=district(id),n=S.night;
+ obj(X-S.steer*9,Y+2,min(1.07,W/1000+.25));
+ let color=n?'#365b7b':'#699eb5';
+ if(zone<=5||zone===15||zone===46||zone===50){
+   for(let j=-1;j<=1;j++){
+   let h=zone<=5?152+(j+1)%2*53:139+28*j;
+   let x=j*111;
+   rect(x-53,-h,109,h,color,4);rect(x-48,-h,10,h,'#becfd4');
+   for(let v=-h+10;v<-5;v+=11){rect(x-37,v,91,3,n?'#ffd88d9c':'#e4f6fb9e')}
+   rect(x+31,-h,7,h,'#476985');rect(x-55,-h-4,114,8,'#d6dedf',1);
+   }
+   let name=zone<=5?'北京亦庄':stops[id].replace('地铁','');
+   rect(-53,-202,108,27,'#16587e',3);label(name,0,-188,min(20,98/name.length),'#f8fbf6');
+   metro()
+ }else if(zone===8||zone===9||zone===31||zone===32||zone===23||zone===45){
+   const name=zone===9?'亦庄体育中心':zone===23?'医院':zone===45?'黄村站':zone===8?'经开学校':'公安大学';
+   rect(-177,-97,354,100,n?'#6a6570':'#d4a082');
+   for(let j=0;j<3;j++)for(let x=-170;x<170;x+=25)rect(x,-88+j*27,19,18,n?'#f1d399':'#4e7a93')
+   rect(-190,-106,380,14,'#eae2c8');rect(-87,-107,174,107,'#e2d6be');rect(-75,-63,150,65,'#547580');
+   for(let j=-3;j<=3;j++)rect(j*23-3,-65,6,65,'#d8dcd5')
+   label(name,0,-85,22,'#a23333');
+   if(zone===9){c.beginPath();c.moveTo(-190,-107);c.quadraticCurveTo(0,-212,190,-107);c.fillStyle='#5c9dba';c.fill();line('#e2eef1',5,-170,-113,0,-134,170,-113)}
+   if(zone===23){rect(-6,-149,12,36,'#ef493e');rect(-18,-137,36,12,'#ef493e')}
+ }else if(zone===22||zone===47||zone===52){
+  for(let j=0;j<12;j++){obj(30*j-180,0,.135+rand(j)*.07);tree(j*5);end()}
+  rect(-128,-99,16,103,'#734a39');rect(112,-99,16,103,'#734a39');rect(-160,-105,320,14,'#5b392e');
+  rect(-96,-125,192,50,'#175345',4);label(zone===22?'南海子公园':zone===47?'念坛公园':'永兴河湿地公园',0,-100,21,'#fbedbf');
+ }else if(zone===13||zone===14||zone===26||zone===27||zone===35||zone===48){
+  for(let x of [-120,120]){rect(x-10,-134,20,140,'#8194a3');rect(x-5,-134,9,140,'#cedce6')}
+  for(let j=0;j<5;j++)for(let dir of [-1,1])line('#f3f4ee',2,dir*120,-132,dir*(j*23),-56);
+  rect(-400,-62,800,14,'#829aaf');rect(-400,-62,800,5,'#dfe5d7');
+  rect(-62,-81,124,31,'#306c9a',4);label(precinct(id)[0],0,-65,19,'white');
+ }else{
+   for(let j=-2;j<=2;j++){
+     const h=117+45*cos(j*4+zone);
+     rect(j*81-41,-h,80,h,n?'#445471':(j%2?'#ceb895':'#e2d5c2'));
+     rect(j*81-44,-h,86,7,'#697682');
+     for(let v=-h+11;v<-14;v+=16)for(let w=-2;w<3;w++)rect(j*81+w*14-5,v,9,11,n&&rand(w+v)>.4?'#ffe7a9':'#63889c')
+   }
+ }
+ end()
+}
+function surface(){
+ rect(0,Y,W,H-Y,grad(Y,H,...(S.night?['#49536e','#282f47']:['#8a98a5','#66788a'])));
+ function lane(l,r,z1,z2,col){path(col,project(l,z1),depth(z1),project(l,z2),depth(z2),project(r,z2),depth(z2),project(r,z1),depth(z1))}
+ lane(2.1,30,1,280,S.night?'#485369':'#cecaca');lane(-30,-11,1,280,S.night?'#46516c':'#d7d0bf');
+ lane(2.1,2.27,1,260,'#b4afa7');lane(1.86,1.94,1,260,'#eee9d7');lane(2.05,2.15,1,260,'#f6f0dd');
+ lane(-1.4,1.8,1,280,'#b460541f');
+ for(let x of [-4.98,-4.74])lane(x,x+.09,1,250,'#f5c046');
+ for(let z=8-(S.dist%8);z<170;z+=8){for(let x of [-8.05,-1.5])lane(x-.06,x+.06,max(z,.1),z+3.75,'#fafaea');
+ lane(2.18,2.34,max(z,.1),z+3.6,'#e6eded');}
+ for(let z=85-((S.dist+54)%85);z<140;z+=85)for(let j=-10.65;j<1.85;j+=.8)lane(j,j+.44,max(z,.1),z+3.4,'#e9e9df');
+ for(let z=3.2-(S.dist%3.2);z<95;z+=3.2){
+ if(z<1)continue;
+ let x=project(-4.85,z),y=depth(z),s=min(F,750)/z;
+ rect(x-.026*s,y-.74*s,.052*s,.74*s,'#f1ecde');
+ line('#e0e6df',max(.8,s*.047),x,y-.69*s,project(-4.85,z+3.2),depth(z+3.2)-.69*min(F,750)/(z+3.2));
+ }
+}
+function building(seed,side){
+ const n=S.night,h=760+rand(seed)*820;
+ let wall=['#edd1ad','#c6d4da','#d29978','#e6dcbe','#cfdada'][Math.abs(seed)%5];
+ rect(-330,-h,660,h,n?'#394563':wall);
+ rect(-355,-h-20,710,38,n?'#6b7087':'#fdf2d6');
+ rect(-250,-h-47,230,26,n?'#556683':'#cdbaa5');
+ for(let y=310;y<h-100;y+=167){
+ for(let x=-271;x<320;x+=113){rect(x,-y,69,99,n&&rand(x+y)>.47?'#ffd986':(n?'#273553':'#7798af'));rect(x+25,-y,7,99,n?'#4a5370':'#efdfd1')}
+ rect(-320,-y+104,645,14,'#ffffff3d')
+ }
+ rect(-320,-220,640,165,'#446175');rect(-320,-236,640,55,['#a04731','#347492','#477354'][Math.abs(seed)%3]);
+ for(let i=0;i<5;i++)rect(i*121-249,-178,10,119,'#a6c1c9')
+}
+function tree(seed){
+ const n=S.night;
+ const dark=n?'#163149':'#237464',mid=n?'#1f4751':'#409759',light=n?'#275958':'#78b84f',hi=n?'#34675a':'#a6d356';
+ oval(22,0,182,18,'#26394438');
+ path('#63554b',-17,0,-9,-285,-87,-361,-81,-374,-3,-311,14,-420,28,-416,13,-294,100,-348,110,-339,12,-262,19,0);
+ rect(-11,-109,24,109,'#e0e3d6');
+ for(let j=0;j<17;j++){
+ let a=j*2.34, r=rand(seed+j*3),x=cos(a)*140*r,y=-426+sin(a)*129*r;
+ let w=75+rand(seed+j*5)*62;
+ oval(x,y,w,w*.92,j<6?dark:mid);
+ oval(x+13,y-w*.22,w*.85,w*.72,j<7?mid:light);
+ if(j>9)oval(x+26,y-w*.48,w*.54,w*.41,hi);
+ }
+ for(let j=0;j<25;j++){let x=rand(seed+j*13)*267-133,y=-532+rand(j*19+seed)*179;oval(x,y,rand(j)*13+3,6,j%3===0?mid:hi)}
+}
+function lamp(side,seed){
+ rect(-9,-607,18,608,'#587080');rect(-4,-603,7,601,'#d1d8cc');rect(-17,-61,34,62,'#42586b',5);
+ line('#566f7d',9,0,-548,-69*side,-604,-155*side,-615);
+ line('#e2e7e4',4,0,-547,-69*side,-601,-157*side,-613);
+ for(let j=-1;j<=1;j++){rect(j*34-4,-629,8,29,'#718999');oval(j*34,-631+(j===0?-16:0),17,21,S.night?'#ffe7a2':'#fff8d9')}
+ oval(-159*side,-613,36,10,S.night?'#ffedb1':'#e9e8d9');
+ if(seed%2===0){line('#674741',5,0,-437,side*66,-437);rect(side*50-3,-437,6,121,'#e88a29');
+ oval(side*50,-389,45,37,'#d43727');oval(side*50,-389,29,37,'#f6522b');oval(side*50,-389,12,37,'#ff7843');rect(side*50-19,-429,38,9,'#fbc258');rect(side*50-16,-356,32,8,'#ffcb55')}
+}
+function person(x,y,k,cl,j=0){
+ obj(x,y,k);
+ oval(0,0,24,5,'#112e4335');
+ for(let i of [-1,1]){rect(i*10-7,-45,14,40,'#364762',6);rect(i*11-9,-10,20,10,'#252d42',4)}
+ line('#f8bd8e',12,-17,-75,-27,-48);line('#ffbf8c',12,18,-73,32,-63,40,-83+sin(S.t*4+j)*7);
+ rect(-23,-88,46,51,cl,12);rect(-9,-94,18,17,'#ffbc94',5);oval(0,-111,29,29,'#372d31');oval(0,-106,25,23,'#ffcf9f');
+ oval(-10,-109,2.4,3.5,'#3c2f32');oval(10,-109,2.4,3.5,'#3c2f32');line('#ac5443',1.9,-4,-99,0,-97,5,-99);
+ oval(-9,-129,21,10,'#302e35');oval(14,-126,15,8,'#302e35');
+ if(j===0){oval(-3,-137,25,12,'#ffae29');rect(-30,-138,64,8,'#ffce54',5)}
+ end()
+}
+function stand(id){
+ oval(89,-1,187,13,'#26385746');
+ // Shelter with a jade roof and a lit station name
+ rect(94,-302,204,301,'#224755');rect(103,-278,183,194,'#acd7df');rect(117,-256,71,140,'#fff4cf',4);
+ for(let i=0;i<6;i++)rect(124,-240+i*20,56,6,i?'#619396':'#c35139');
+ rect(202,-237,74,112,'#57a6b9',4);oval(239,-197,26,26,'#fff2bd');
+ rect(75,-324,240,44,'#155963',6);rect(71,-327,246,9,'#51a79b',4);rect(95,-318,202,4,'#b8e3ca',2);
+ rect(90,-74,182,17,'#b05b30',3);rect(104,-58,9,58,'#344453');rect(251,-58,9,58,'#344453');
+ rect(-6,-295,13,297,'#344759');rect(-2,-300,5,300,'#718290');rect(-18,-11,36,11,'#334453',4);
+ rect(-63,-272,126,171,'#193e50',7);rect(-58,-267,116,161,'#fff7e7',4);
+ rect(-59,-270,118,41,'#147064',4);label(stops[id],0,-248,min(25,110/stops[id].length),'#fff');
+ rect(-53,-222,106,32,'#ca4636',3);label('兴15路',0,-206,21,'#fffbde');
+ const base=clamp(id-1,0,stops.length-5);
+ for(let j=0;j<5;j++){
+   const ix=base+j,st=stops[ix];
+   oval(-47,-180+j*15,3.6,3.6,ix===id?'#e3523e':'#307e76');label(st,-39,-179+j*15,min(11,92/st.length),ix===id?'#b9311b':'#224e4e',750,'left')
+ }
+ label('开往 '+stops[stops.length-1],195,-294,17,'#e1f7de');
+ oval(0,-307,44,44,'#ba392f');oval(0,-307,39,39,'#fff9e5');oval(0,-307,32,32,'#c94537');rect(-19,-327,38,37,'#fffef0',6);rect(-15,-321,30,14,'#ba392f',2);for(let i of [-1,1]){rect(i*13-3,-293,6,9,'#fffeed');oval(i*12,-298,3,3,'#c44537')}
+ const boarded=S.i===id&&(S.boarded||!S.park);
+ if(!boarded){person(73,3,.91,'#f58543',1);person(119,7,.73,'#ffcb39',0)}
+ person(171,1,1.07,'#56a3d0',2)
+}
+function roadSign(side){
+ rect(-5,-497,12,497,'#526677');rect(-3,-495,4,490,'#a9b7c3');rect(-20,-503,295,12,'#546979');
+ rect(11,-526,277,128,'#2466a4',8);rect(16,-522,268,120,'#eef7f8',6);rect(21,-517,258,109,'#2362a5',4);
+ let sign=precinct(S.p>.56?destination():S.i);
+ label(sign[0],148,-484,40,'#fff');label(sign[1],149,-439,20,'#e5f4fa')
+}
+function car(color,bus=false,back=false){
+ oval(4,-2,bus?164:111,bus?24:18,'#0d263d45');
+ if(bus){
+ for(let j of [-1,1]){rect(j*102-14,-54,31,53,'#202a38',8);line('#1d3444',9,j*122,-278,j*149,-272,j*154,-215);rect(j*152-11,-241,22,42,'#253344',5)}
+ rect(-130,-322,260,303,'#f3f0dd',25);
+ rect(-126,-316,252,199,'#233644',23);
+ rect(-116,-303,232,41,'#1b2329',6);label('兴15路  '+stops[0],0,-281,stops[0].length>5?19:23,'#ffb13c');
+ rect(-117,-254,234,124,grad(-254,-130,'#94cbde','#3d627a'),12);
+ path('#ffffff35',-107,-254,-30,-254,-98,-135,-116,-135,-116,-223);
+ rect(-106,-174,186,44,'#263e51',9);oval(66,-183,17,18,'#19374b');rect(-127,-123,254,44,'#fcf7e9');
+ path('#ef4e31',-128,-106,0,-84,128,-106,127,-78,0,-63,-128,-78);
+ rect(-130,-77,260,57,'#258dc1',10);rect(-29,-59,58,22,'#f6b648',4);
+ for(let j of [-1,1]){rect(j*94-24,-67,48,22,'#f8feef',6);rect(j*105-8,-43,16,9,'#dc8948',2)}
+ return
+ }
+ for(let j of [-1,1])rect(j*70-12,-40,25,42,'#243648',7);
+ rect(-91,-78,182,65,color,16);path(color,-87,-70,-63,-123,-44,-132,44,-132,63,-123,87,-70);
+ path('#354d64',-74,-79,-55,-118,53,-118,74,-79);
+ path('#8bb4cd',-68,-83,-53,-114,50,-114,56,-103);
+ if(color==='#2c987d'){rect(-90,-72,180,26,'#ffd15d',4);rect(-23,-145,46,15,'#f9f4da',4)}
+ rect(-87,-35,174,14,'#364558',6);rect(-22,-43,44,16,'#3b72a3',2);
+ for(let j of [-1,1])rect(j*63-20,-69,40,17,back?'#da5147':'#fff8d9',5)
+}
+function roadsides(){
+ const list=[];
+ function add(x,z,render,sc=1){if(z>1.3&&z<215)list.push({x,z,render,sc})}
+ for(let side of [-1,1]){
+ for(let j=0;j<10;j++){
+ let idx=Math.floor(S.dist/17)+j,z=11+idx*17-S.dist;
+ add(side===1?12:-17,z,()=>building(idx+side*23,side),1.06);
+ }
+ for(let j=0;j<16;j++){
+ let idx=Math.floor(S.dist/9)+j,z=(side===1?2:6)+idx*9-S.dist;
+ add(side===1?5.45:-11.8,z,()=>tree(idx*side+4),.92+rand(idx+2)*.46)
+ }
+ for(let j=0;j<8;j++){
+ let idx=Math.floor(S.dist/19)+j,z=(side===1?13:4)+idx*19-S.dist;
+ add(side===1?2.55:-11.2,z,()=>lamp(side,idx));
+ }
+ }
+ add(-7,14.7-(S.dist*1.32+12)%82+12,()=>car('#2088b9',true));
+ add(-6.6,83-((S.dist*1.32+31)%82),()=>car('#d4eaf4'));
+ add(-9.4,73-((S.dist*1.5+51)%72),()=>car('#f6ba42'));
+ add(-3.15,19+5*sin(S.dist*.05)+S.dist*.045,()=>car('#2c987d',false,true));
+ add(-3.15,36+7*sin(S.dist*.09),()=>car('#eae9d8',false,true));
+ add(-10.7,24-(S.dist%45),()=>roadSign(-1));add(-10.7,69-(S.dist%45),()=>roadSign(-1));
+ let a=S.i+S.dir;add(3.04,6.85-S.p*85,()=>stand(S.i),min(1,687/F));if(a>=0&&a<stops.length)add(3.04,91.85-S.p*85,()=>stand(a),min(1,687/F));
+ list.sort((a,b)=>b.z-a.z);
+ for(let k of list){if(project(k.x,k.z)<-W*2.6/k.z||project(k.x,k.z)>W+W*2.6/k.z)continue;at(k.x,k.z,k.sc);k.render();end()}
+}
+function glass(){
+ if(S.night){rect(0,Y-210,W,490,grad(Y-210,Y,'#19275500','#1824546b'));rect(0,Y,W,H-Y,'#17204b19')}
+ if(S.light){
+ for(let j of [-1,1]){let x=W*.48+j*W*.127;
+ const g=c.createRadialGradient(x,H,8,x,H,W*.23);g.addColorStop(0,'#fff8c099');g.addColorStop(.72,'#fffad629');g.addColorStop(1,'#fffbc800');
+ path(g,x-W*.08,H,X+j*W*.115-W*.11,Y+42,X+j*W*.115+W*.11,Y+42,x+W*.08,H)}
+ }
+ // Windshield reflections and paired pantograph blades
+ path('#ffffff0c',W*.29,0,W*.37,0,W*.22,H,W*.14,H);
+ path('#ffffff14',W*.38,0,W*.39,0,W*.24,H,W*.23,H);
+ for(let j of [0,1]){
+ const len=W*.295, ax=W*(.37+.503*j),ay=H-12,ang=-.07-S.w*1.09,bx=ax-len*.71*cos(ang),by=ay+len*.71*sin(ang)-20;
+ line('#14212e',8,ax,ay,bx,by);line('#5f6d76',2,ax,ay-4,bx,by-4);
+ obj(bx,by);c.rotate(-ang-.034);rect(-len*.54,-6,len*.99,10,'#111d29',4);rect(-len*.54,-6,len*.99,2,'#78838a');rect(-17,-9,34,16,'#1d2c3c',5);end();
+ }
+}
+function resize(){
+ let cv=$('outside'),box=cv.getBoundingClientRect();
+ W=H*box.width/max(box.height,1);ratio=min(window.devicePixelRatio||1,2);
+ cv.width=Math.ceil(box.width*ratio);cv.height=Math.ceil(box.height*ratio);
+ draw()
+}
+function draw(){
+ let cv=$('outside');c=cv.getContext('2d');c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.lineCap='round';c.lineJoin='round';
+ X=W*(.475-S.steer*.048);Y=W<840?301:319;F=min(950,W*.515);
+ sky();landmark(S.p>.56?S.i+S.dir:S.i);surface();roadsides();glass();mirrors()
+}
+function mirrors(){
+ const n=S.night;
+ c=$('leftGlass').getContext('2d');
+ rect(0,0,240,360,n?'#344977':'#96dbfa');
+ for(let j=0;j<9;j++){rect(29*j,79-rand(j)*57,28,100,n?'#273754':'#97b8ca');oval(j*27,113,30,33,n?'#164952':'#70b45e')}
+ rect(0,132,240,240,n?'#3f4d66':'#81939f');
+ path('#e1dbca',0,140,116,129,0,190);
+ for(let j=0;j<4;j++){let q=(j+(1-(S.dist*.15)%1))*.25;path('#f6f6e9',119-102*q,131+262*q,126-102*q,131+262*q,144-102*q,84+262*q,138-102*q,84+262*q)}
+ obj(82,214,.56);car('#f4c455');end();
+ path('#fcfcf1',144,64,240,11,240,359,198,360,137,186);
+ path('#2b5369',147,74,240,37,240,204,147,144);
+ path('#4aa0c2',161,237,240,300,240,360,196,360);
+ path('#e6503e',145,170,240,233,240,249,145,178);
+ rect(180,247,38,15,S.lit&&['left','hazard'].includes(S.signal)?'#ffce39':'#b66937',5);
+ if(n)rect(0,0,240,360,'#1415414a');
+ c=$('rightGlass').getContext('2d');
+ rect(0,0,500,244,n?'#384565':'#9dcdd7');rect(0,148,500,100,n?'#62586a':'#d6c4a7');rect(0,189,500,60,n?'#34475a':'#939ead');
+ for(let j=0;j<7;j++)oval(((j*95+S.dist*9)%650)-50,87,72,87,n?'#1e4c48':'#71a962');
+ oval(224,201,236,19,'#13385955');
+ rect(10,18,451,178,'#f6f5e7',20);rect(10,65,451,86,'#294657',3);rect(10,160,451,9,'#ec5541');rect(10,174,451,25,'#368ec0',8);
+ for(let i=0;i<7;i++){rect(20+i*62,72,55,66,'#5e899c',5);path('#a8d8e444',22+i*62,74,65+i*62,74,36+i*62,138,23+i*62,138)}
+ rect(20,27,115,30,'#293747',5);label('兴15路',77,42,22,'#ffcf46');
+ label('往'+stops[stops.length-1],314,41,22,'#193d5d');
+ for(let x of [136,350]){oval(x,192,29,29,'#1e3243');oval(x,192,15,15,'#718c9d');oval(x,192,8,8,'#354b59')}
+ for(let i=0;i<2;i++){
+ let x=i===0?71:283,op=S.doors[i];
+ rect(x-46,64,92,135,'#192838',4);rect(x-40,180,80,8,'#d7c19e');rect(x-40,189,80,7,'#ffb635');
+ for(let side of [-1,1]){
+ let w=38-op*31;rect(x+(side===-1?-40:40-w),70,w,115,'#71909b',4);
+ if(w>14){rect(x+(side===-1?-36:44-w),74,w-8,104,'#304f62',3);rect(x+(side===-1?-10:5),120,4,32,'#f3bd49',3)}
+ }
+ rect(x-18,53,36,6,op>0?'#53dd8c':'#ba7260',2)
+ }
+ rect(15,156,19,12,S.lit&&['right','hazard'].includes(S.signal)?'#ffd135':'#cf7c25',4);
+ rect(446,141,15,41,S.v<2?'#ff3028':'#b4472f',3);
+ if(S.park&&!S.boarded){let m=clamp((S.t-S.boardStart)/1.23,0,1);person(178-109*m,234-53*m,.87-m*.16,'#ffb82e',0)}
+ if(S.unload>0&&S.t-S.unload<2.4){let u=(S.t-S.unload)/2.4;person(281+260*u,189+48*min(1,3*u),.75+u*.2,'#de784b',1)}
+ if(n)rect(0,0,500,244,'#16144535');
+}
+
+let ac,master,source,noiseBuffer,motor,motorGain,cache={},speechToken=0;
+let uiTimer,last=0,blinkAt=0,driveTime=0,autoLamp=false,approached=false,drag=null,target=0,dragHeld=0,helpPause=false;
+S.boarded=false;S.boardStart=Infinity;S.unload=-10;
+function audio(){
+ if(S.mute)return;
+ try{
+ if(!ac){
+ ac=new (window.AudioContext||window.webkitAudioContext)();
+ master=ac.createGain();master.gain.value=.75;master.connect(ac.destination);
+ noiseBuffer=ac.createBuffer(1,ac.sampleRate*1.5,ac.sampleRate);
+ let data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+ motor=ac.createOscillator();motor.type='sine';motor.frequency.value=53;motorGain=ac.createGain();motorGain.gain.value=0;motor.connect(motorGain);motorGain.connect(master);motor.start();
+ }
+ if(ac.state!=='running')ac.resume().catch(()=>{});
+ }catch(e){}
+}
+function tone(f,sec,amp=.14,type='sine',delay=0,to=f){
+ if(!ac||S.mute)return;
+ let t=ac.currentTime+delay,osc=ac.createOscillator(),g=ac.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(f,t);osc.frequency.linearRampToValueAtTime(to,t+sec);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+min(.02,sec/4));g.gain.exponentialRampToValueAtTime(.0001,t+sec);
+ osc.connect(g);g.connect(master);osc.start(t);osc.stop(t+sec+.01);
+}
+function hiss(sec,freq=2500,gain=.1,delay=0){
+ if(!ac||S.mute)return;let t=ac.currentTime+delay;
+ const a=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();a.buffer=noiseBuffer;b.type='bandpass';b.frequency.value=freq;b.Q.value=.8;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+.06);g.gain.exponentialRampToValueAtTime(.0001,t+sec);
+ a.connect(b);b.connect(g);g.connect(master);a.start(t);a.stop(t+sec+.01)
+}
+function silence(){speechToken++;if(source){try{source.stop()}catch{}source=null}if(window.speechSynthesis&&window.speechSynthesis.speaking&&ownUtterance)window.speechSynthesis.cancel();ownUtterance=false}
+let ownUtterance=false,lastGuide='';
+
+const imaSteps=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767],inc=[-1,-1,-1,-1,2,4,6,8];
+function expandSpeech(b64){
+ const bytes=atob(b64),pcm=new Float32Array(bytes.length*2);
+ let i=0,p=0;
+ for(let j=0;j<pcm.length;j++){
+  let c=(bytes.charCodeAt(j>>1)>>(j%2*4))&15,s=imaSteps[i],d=(s>>3)+(c&4?s:0)+(c&2?s>>1:0)+(c&1?s>>2:0);
+  p=Math.min(32767,Math.max(-32768,p+(c&8?-d:d)));
+  i=Math.min(88,Math.max(0,i+inc[c&7]));pcm[j]=p/32768;
+ }
+ return pcm
+}
+const speechGroups=new Map();
+function fetchGroup(id){
+ if(speechGroups.has(id))return speechGroups.get(id);
+ const pending=fetch('./voice-'+id+'.json').then(r=>{if(!r.ok)throw new Error('Audio data unavailable');return r.json()}).catch(err=>{speechGroups.delete(id);throw err});
+ speechGroups.set(id,pending);
+ return pending
+}
+function warmSpeech(){
+ if(typeof fetch!=='function')return;
+ const near=stops.slice(S.i,S.i+3);
+ for(const group of new Set([0,...near.map(n=>clips['at'+names.indexOf(n)][1])]))fetchGroup(group).catch(()=>{});
+}
+function loadSpeech(k){
+ return fetchGroup(clips[k][1]).then(group=>{
+ if(cache[k])return cache[k];
+ const pcm=expandSpeech(group[k]);
+ const sound=ac.createBuffer(1,pcm.length,16000);
+ sound.getChannelData(0).set(pcm);
+ const keys=Object.keys(cache);if(keys.length>=16)delete cache[keys[0]];
+ cache[k]=sound;
+ return sound;
+ })
+}
+function say(keys,chime=false){
+ const list=Array.isArray(keys)?keys:[keys];
+
+ if(S.mute)return;
+ silence();let token=speechToken;
+ if(chime){tone(880,.78,.18);tone(659,.94,.18,'sine',.288)}
+ const fallback=()=>{if(token===speechToken&&window.speechSynthesis){let u=new SpeechSynthesisUtterance(list.map(k=>clips[k][0]).join(''));u.lang='zh-CN';u.rate=.94;ownUtterance=true;u.onend=()=>ownUtterance=false;window.speechSynthesis.speak(u)}};
+ if(!ac)return fallback();
+ function segment(index){
+   if(index>=list.length||token!==speechToken||S.mute)return;
+   const k=list[index];
+   const play=buf=>{
+     if(token!==speechToken||S.mute)return;
+     source=ac.createBufferSource();source.buffer=buf;source.connect(master);
+     source.onended=()=>{if(token===speechToken)segment(index+1)};
+     source.start(ac.currentTime+(index?.10:chime?.82:.03));
+   };
+   if(cache[k])return play(cache[k]);
+   loadSpeech(k).then(play).catch(fallback)
+ }
+ segment(0)
+}
+function pop(str,sec=2.5){
+ $('message').innerText=str;$('message').classList.add('show');clearTimeout(uiTimer);uiTimer=setTimeout(()=>$('message').classList.remove('show'),sec*1000)
+}
+function clickTone(){tone(370,.085,.096,'triangle',0,228)}
+function honk(){for(let f of [320,404]){tone(f,.53,.15,'triangle');tone(f,.31,.06,'sine',.075)}}
+function icon(id,ref){$(id).querySelector('use').setAttribute('href','#'+ref)}
+function press(id,value){$(id).setAttribute('aria-pressed',String(value))}
+function endStop(){return S.i+S.dir<0||S.i+S.dir>=stops.length}
+function destination(){return S.i+(S.park?0:S.dir)}
+function report(mode='manual'){
+ const n=destination(),k=names.indexOf(stops[n]);
+ const msg=S.park?(endStop()?'终点站，':'')+stops[n]+'，到了':'下一站，'+stops[n];
+ let seq=[(S.park?(endStop()?'last':'at'):'next')+k];
+ if(mode==='go')seq.unshift(S.i===0?'depart'+routeId:'start');
+ if(mode==='arrive'&&!endStop())seq.push('swipe');
+ say(seq,true);pop(msg,mode==='go'?5.3:3.2)
+}
+function updateStrip(){
+ warmSpeech();
+ let n=destination(),base=clamp(n-1,0,stops.length-3);
+ $('heading').textContent='往'+stops[stops.length-1];
+ $('routeBtn').setAttribute('aria-label','兴15路，往'+stops[stops.length-1]+'，选站或换方向');
+ $('stations').innerHTML=stops.slice(base,base+3).map((name,j)=>{
+   let idx=base+j;
+   let cls=idx===n?'on':idx<n?'past':'';
+   return '<span class="station '+cls+'"><span class="stationWord">'+name+'</span><i></i></span>'
+ }).join('');
+ $('strip').setAttribute('aria-label', (S.park?'本站':'下一站')+stops[n]+'，第'+(n+1)+'站，共'+stops.length+'站，点此选站');
+ $('stopName').style.fontSize='min('+min(1.3,10.6/(stops[n].length+.5))+'em, '+ (95/(stops[n].length+3.9))+'cqw)';
+}
+function hint(){
+ let alight=S.park&&S.dist>0&&S.unload<0&&!S.boarded;
+ let msg=S.front||S.back?'乘客上车后，请关门':S.doors[0]+S.doors[1]>.01?'车门正在关闭':!S.park&&!S.run?'按出发，继续开车':!S.park?(S.p>.70?'打右转灯，准备靠站':'按报站，告诉乘客下一站'):!S.boarded?'开前门，接乘客上车':'打左转灯，准备出发';
+ if(S.back&&!S.front)msg='乘客下车后，请关门';
+ if(S.front&&!S.boarded)msg='乘客正在上车';
+ if(alight&&!S.front&&!S.back)msg='开后门，让乘客下车';
+ if(S.front&&S.back)msg='请关闭前门和后门';
+ if(!alight&&endStop()&&S.park&&!S.front&&!S.back)msg='到终点啦，准备返程';
+ if(S.signal==='left'&&S.park&&!S.back&&!S.front)msg='按出发，开往下一站';
+ if(S.signal==='right'&&S.run&&S.p>.7)msg='快到站啦，自动停车';
+ if(S.signal==='left'&&endStop()&&S.park&&!S.front&&!S.back)msg='按返程，往回开';
+ let next='';
+ if(S.front||S.back){if(S.front&&S.boarded)next='front';else if(S.back&&S.t-S.unload>1.1)next='back'}
+ else if(S.doors[0]+S.doors[1]<.01){
+ if(S.park)next=S.signal==='left'?'go':alight?'back':!S.boarded&&!endStop()?'front':'left';
+ else next=!S.run?'go':S.p>.70?(S.signal==='right'?'':'right'):S.p>.43&&S.p<.65?'report':'';
+ }
+ if(lastGuide!==next){if(lastGuide)$(lastGuide).classList.remove('guide');if(next)$(next).classList.add('guide');lastGuide=next}
+ if($('hint').textContent!==msg)$('hint').textContent=msg;
+}
+function sync(){
+ let n=destination();
+ $('stopFlag').textContent=S.park?(endStop()?'终点站':'本站'):'下一站';$('stopName').textContent=stops[n];
+ updateStrip();
+ for(let k of ['left','right','hazard'])press(k,S.signal===k);
+ for(let k of ['front','back']){press(k,S[k]);icon(k,S[k]?'opened':'doors');$(k).querySelector('b').textContent=S[k]?(k==='front'?'关前门':'关后门'):(k==='front'?'前门':'后门')}
+ press('lights',S.light);press('wipers',S.wipe);press('dusk',S.night);press('sound',!S.mute);
+ icon('dusk',S.night?'day':'night');$('dusk').querySelector('b').textContent=S.night?'白天':'夜晚';icon('sound',S.mute?'novoice':'voice');
+ $('go').querySelector('b').textContent=S.run?'行驶中':S.park&&endStop()?'返程':S.park?'出发':'继续';icon('go',S.park&&endStop()?'return':'drive');
+ hint();flash()
+}
+function flash(){
+ $('cab').classList.toggle('flashL',S.lit&&['left','hazard'].includes(S.signal));
+ $('cab').classList.toggle('flashR',S.lit&&['right','hazard'].includes(S.signal))
+}
+function blinker(k){
+ S.signal=S.signal===k?'':k;S.lit=!!S.signal;blinkAt=S.t+.42;autoLamp=false;
+ if(S.lit)tone(870,.105,.12,'triangle',0,495);else clickTone();sync()
+}
+function toggleDoor(k){
+ if(!S.park||S.v>.01){pop(S.v>.01?'先停稳，再开门':'到站后才能开门');if(S.v>.01)say('wait');else tone(290,.18);return}
+ S[k]=!S[k];
+ if(S[k]){
+  hiss(1.1,2900,.18);tone(180,.35,.15,'triangle',.21,123);
+  if(k==='front'){if(!S.boarded)S.boardStart=S.t+.24;say(S.i===0||endStop()?'welcome'+(endStop()?1-routeId:routeId):'in');pop('欢迎乘坐兴15路',2.3)}
+  else {S.unload=S.t+.29;say('open');tone(659,.31,.13);tone(988,.48,.13,'sine',.17);pop('后门开了，请下车')}
+ }else{
+ if(k==='front'&&!S.boarded)S.boardStart=Infinity;
+ tone(890,.15,.12);tone(890,.16,.12,'sine',.17);hiss(.81,1700,.17,.16);tone(92,.19,.22,'triangle',.48);
+ if(!S.back&&!S.front){say('shut');pop('请注意，车门要关了',1.65)}
+ }
+ sync()
+}
+function go(){
+ if(S.front||S.back||S.doors[0]+S.doors[1]>.01){say('close');pop('请先关好车门');return}
+ if(S.run){report();return}
+ const departing=S.park;
+ if(S.park&&endStop()){routeId=1-routeId;stops=routes[routeId];S.i=0;S.dist=0}
+ if(S.park){
+ S.p=0;approached=false;S.boarded=true;S.unload=-10;S.boardStart=Infinity;
+ if(!S.signal){blinker('left');autoLamp=true}
+ }
+ S.park=false;S.run=true;driveTime=S.t;
+ tone(180,.41,.08,'sine',0,310);sync();report(departing?'go':'manual')
+}
+function brake(){
+ if(S.park){hiss(.48,1000,.1);pop('已经停稳啦',1.25);return}
+ S.run=false;hiss(.8,1150,.24);sync();pop('按继续，开往'+stops[destination()],2.3);
+}
+function arrive(){
+ S.park=true;S.run=false;S.i+=S.dir;S.p=0;S.v=0;S.boarded=false;S.boardStart=Infinity;S.unload=-10;
+ if(S.signal!=='hazard'){S.signal='';S.lit=false}
+ hiss(.97,1400,.17);sync();report('arrive')
+}
+function jump(i,line=routeId){
+ routeId=line;stops=routes[routeId];
+ silence();Object.assign(S,{i,dir:1,park:true,run:false,p:0,dist:0,v:0,signal:'',lit:false,front:false,back:false,doors:[0,0],boarded:false,boardStart:Infinity,unload:-10,steer:0,shift:0});target=0;drag=null;sync();$('choose').close();report()
+}
+function act(id,f){$(id).addEventListener('click',()=>{audio();f()})}
+function drawList(id){
+ const line=routes[id];
+ press('outbound',!id);press('inbound',!!id);
+ $('totalStops').textContent='全程 '+line.length+' 站';
+ $('quick').innerHTML='';$('jump').innerHTML='';
+ function newStop(i,fast){
+   let j=document.createElement('button');
+   j.innerHTML=fast?line[i]:'<span>'+String(i+1).padStart(2,'0')+'</span>'+line[i];
+   j.onclick=()=>{audio();jump(i,id)};
+   if(id===routeId&&i===destination())j.setAttribute('aria-current','stop');
+   $(fast?'quick':'jump').appendChild(j)
+ }
+ for(let stop of ['宏达中路','亦庄体育中心','亦庄桥南','南海子公园西南门']){const ix=line.indexOf(stop);if(ix>=0)newStop(ix,true)}
+ line.forEach((v,i)=>newStop(i,false));
+ $('jump').scrollTop=0;
+}
+function pauseCab(){helpPause=true;silence();if(motorGain)motorGain.gain.value=0}
+function unpauseCab(){helpPause=$('choose').open||$('help').open;last=performance.now()}
+function chooseStation(){pauseCab();drawList(routeId);$('choose').showModal()}
+act('routeBtn',chooseStation);act('strip',chooseStation);
+act('outbound',()=>drawList(0));act('inbound',()=>drawList(1));
+act('fromHelp',()=>{$('help').close();chooseStation()});
+$('cancelChoose').onclick=()=>$('choose').close();
+$('choose').onclose=unpauseCab;
+$('choose').addEventListener('click',e=>{if(e.target===$('choose')){const r=$('choose').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('choose').close()}});
+for(let k of ['front','back'])act(k,()=>toggleDoor(k));
+for(let k of ['left','right','hazard'])act(k,()=>blinker(k));
+for(let [id,key] of [['wipers','wipe'],['lights','light'],['dusk','night']])act(id,()=>{S[key]=!S[key];clickTone();if(key==='night')S.light=S.night;if(key==='wipe'&&S.wipe){hiss(.48,640,.07);S.w0=S.t}sync()});
+act('go',go);act('brake',brake);act('report',()=>report());act('honk',honk);
+act('sound',()=>{
+ S.mute=!S.mute;if(S.mute)silence();else audio();if(master)master.gain.value=S.mute?0:.75;sync();pop(S.mute?'声音已关闭':'声音已打开',1.25);if(!S.mute)tone(788,.35)
+});
+act('helpBtn',()=>{pauseCab();$('help').showModal()});
+$('help').onclose=unpauseCab;
+$('dismiss').onclick=()=>$('help').close();
+$('help').addEventListener('click',e=>{if(e.target===$('help')){const r=$('help').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('help').close()}});
+if(!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)$('screen').style.display='none';
+act('screen',async()=>{try{if(document.fullscreenElement||document.webkitFullscreenElement){await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const el=document.documentElement;await (el.requestFullscreen||el.webkitRequestFullscreen).call(el)}}catch{pop('当前窗口暂不支持全屏')}});
+const steer=$('steering');
+steer.onpointerdown=e=>{
+ if(e.target.closest('button'))return;
+ audio();let box=steer.getBoundingClientRect(),x=e.clientX-box.left-box.width/2,y=e.clientY-box.top-box.height/2;
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:Math.atan2(y,x),value:S.steer,center:[box.left+box.width/2,box.top+box.height/2],width:box.width};
+ steer.setPointerCapture(e.pointerId);target=clamp(x/box.width*1.3,-.62,.62);dragHeld=S.t+.33;
+};
+steer.onpointermove=e=>{
+ if(!drag||e.pointerId!==drag.id)return;
+ let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(Math.abs(dx)+Math.abs(dy)<4)return;
+ let angle=Math.atan2(e.clientY-drag.center[1],e.clientX-drag.center[0])-drag.angle;
+ if(angle>PI)angle-=2*PI;if(angle< -PI)angle+=2*PI;
+ target=clamp(drag.value+(Math.abs(dx)>Math.abs(dy)*1.6?dx/drag.width*3:angle*.84),-1,1)
+};
+steer.onpointerup=steer.onlostpointercapture=steer.onpointercancel=e=>{if(drag&&e.pointerId===drag.id)drag=null};
+let keySteer=0;
+document.addEventListener('keydown',e=>{
+ if(helpPause||e.metaKey||e.altKey||e.ctrlKey)return;
+ let map={Space:S.run?'brake':'go',Enter:'report',KeyF:'front',KeyB:'back',KeyH:'honk',KeyA:'left',KeyD:'right',ArrowUp:'go',ArrowDown:'brake'};
+ if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();keySteer=e.code==='ArrowLeft'?-1:1;target=keySteer;dragHeld=S.t+.24;return}
+ if(e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible')&&(e.code==='Space'||e.code==='Enter'))return;
+ if(map[e.code]){e.preventDefault();if(!e.repeat)$(map[e.code]).click()}
+});
+document.addEventListener('keyup',e=>{if(e.code==='ArrowLeft'||e.code==='ArrowRight')keySteer=0});
+window.addEventListener('blur',()=>{keySteer=0;drag=null});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ac)ac.suspend().catch(()=>{})}else{last=performance.now();if(ac&&!S.mute)ac.resume().catch(()=>{})}});
+function step(dt){
+ S.t+=dt;
+ if(S.signal&&S.t>blinkAt){S.lit=!S.lit;blinkAt=S.t+.42;flash();tone(S.lit?830:540,.083,.12,'triangle',0,S.lit?490:390)}
+ if(!drag&&!keySteer&&S.t>dragHeld)target=0;
+ S.steer+=(target-S.steer)*(1-Math.exp(-11*dt));
+ if(Math.abs(S.steer)<.001)S.steer=0;
+ S.shift=clamp(S.shift+S.steer*dt*S.v*.035,-1.45,.76);
+ if(!S.steer||S.park||S.p>.85)S.shift*=Math.exp(-dt*1.5);
+ if(S.wipe){let d=(S.t-S.w0)*3.7;S.w=.5-.5*cos(d)}
+ else S.w=max(0,S.w-dt*1.8);
+ for(let i=0;i<2;i++){let k=i?'back':'front';S.doors[i]=clamp(S.doors[i]+(S[k]?1:-1)*dt*2.1,0,1)}
+ if(!S.boarded&&S.front&&S.t>S.boardStart+1.23){S.boarded=true;tone(1050,.32,.1);tone(1360,.29,.11,'sine',.14)}
+ if(!S.park){
+ let remaining=(1-S.p)*85;
+ let wish=S.run?min(31,Math.sqrt(2*3.25*remaining)*3.6):0;
+ S.v+=clamp(wish-S.v,-dt*(S.run?14:38),dt*10.3);
+ S.v=max(0,S.v);
+ let meters=min(remaining,S.v*dt/3.6);S.dist+=meters;S.p+=meters/85;
+ if(S.run&&S.t-driveTime>2.8&&S.signal==='left'&&(autoLamp||S.p<.5)){blinker('')}
+ if(S.p>.71&&!approached){approached=true;pop('前方到站，准备靠站',1.8);if(S.signal!=='right'&&S.signal!=='hazard')say('r')}
+ if(S.p>=.99995)arrive()
+ }
+ if(motorGain){motorGain.gain.setTargetAtTime(S.v*.0016,ac.currentTime,.09);motor.frequency.setTargetAtTime(47+S.v*2,ac.currentTime,.05)}
+ let speed=Math.round(S.v);if($('speed').textContent!==String(speed))$('speed').textContent=speed;
+ $('bars').style.background='linear-gradient(90deg,#73eccb '+speed*3+'%,#34495d '+speed*3+'%)';
+ $('wheel').style.transform='rotate('+S.steer*90+'deg)';steer.setAttribute('aria-valuenow',Math.round(S.steer*90));hint()
+}
+function frame(now){
+ requestAnimationFrame(frame);
+ if(helpPause||document.hidden){last=now;return}
+ let dt=(now-last)/1000;
+ if(dt<((S.v>0||S.run||drag||S.wipe||Math.abs(S.steer)>.001||S.t<S.boardStart+2&&S.front||S.t<S.unload+2.6)?.016:.049))return;
+ last=now;step(min(.1,dt));draw()
+}
+sync();resize();window.addEventListener('resize',resize);requestAnimationFrame(frame)
+
+</script></body></html>
